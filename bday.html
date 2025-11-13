@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Birthday Sohana — Countdown</title>
+<style>
+  :root{
+    --bg1: #0f172a;
+    --bg2: #0b1233;
+    --accent: #ff7ab6;
+    --accent2: #ffd166;
+    --glass: rgba(255,255,255,0.06);
+    --card-glow: 0 10px 30px rgba(255,122,182,0.12);
+    --radius: 16px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color-scheme: dark;
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    background: radial-gradient(1200px 700px at 15% 10%, rgba(255,122,182,0.06), transparent 6%),
+                radial-gradient(900px 500px at 85% 85%, rgba(255,209,102,0.05), transparent 6%),
+                linear-gradient(180deg,var(--bg1), var(--bg2));
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* Canvas covers full viewport */
+  canvas#bgCanvas{
+    position:fixed;
+    left:0;top:0;
+    width:100vw;height:100vh;
+    display:block;
+    z-index:0;
+  }
+
+  .wrap{
+    position:relative;
+    z-index:5;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:3rem 1rem;
+    box-sizing:border-box;
+  }
+
+  .card{
+    width:min(920px, 94%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:var(--radius);
+    padding:28px;
+    box-shadow: var(--card-glow);
+    backdrop-filter: blur(8px) saturate(120%);
+    border: 1px solid rgba(255,255,255,0.04);
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:24px;
+    align-items:center;
+  }
+
+  @media (max-width:820px){
+    .card{ grid-template-columns: 1fr; padding:20px; gap:16px; }
+  }
+
+  .left{
+    color:#fff;
+  }
+
+  h1{
+    margin:0 0 8px 0;
+    font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+    letter-spacing: -0.02em;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .sub{
+    margin:0 0 18px 0;
+    color:rgba(255,255,255,0.8);
+    font-size:14px;
+  }
+
+  .countdown{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .unit{
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    padding:14px 18px;
+    border-radius:12px;
+    min-width:84px;
+    text-align:center;
+    border:1px solid rgba(255,255,255,0.03);
+  }
+  .num{
+    font-size:1.6rem;
+    font-weight:700;
+    color:var(--accent);
+  }
+  .label{ font-size:12px; color:rgba(255,255,255,0.7); margin-top:6px; }
+
+  .right{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .card-cta{
+    width:100%;
+    padding:12px 16px;
+    border-radius:12px;
+    background: linear-gradient(90deg,var(--accent), var(--accent2));
+    color:#111;
+    font-weight:700;
+    border:none;
+    cursor:pointer;
+    box-shadow: 0 8px 26px rgba(255,122,182,0.14);
+  }
+
+  .note{
+    font-size:13px;
+    color:rgba(255,255,255,0.85);
+    text-align:center;
+  }
+
+  .small{
+    font-size:12px;
+    color:rgba(255,255,255,0.6);
+  }
+
+  /* floating hint */
+  .hint{
+    margin-top:8px;
+    font-size:13px;
+    color:rgba(255,255,255,0.75);
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  /* celebration overlay */
+  #celebrateOverlay{
+    position:fixed; inset:0;
+    z-index:9;
+    pointer-events:none;
+  }
+
+  /* accessibility: focus outlines */
+  button:focus, a:focus { outline:3px solid rgba(255,255,255,0.12); outline-offset:2px; border-radius:8px; }
+
+  footer.attribution{
+    position:fixed;
+    left:12px; bottom:12px;
+    font-size:12px;
+    color:rgba(255,255,255,0.45);
+    z-index:6;
+    backdrop-filter: blur(4px);
+    padding:8px 10px;
+    border-radius:10px;
+    background: rgba(0,0,0,0.18);
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  /* balloon styles used for optional CSS-only balloons (kept subtle) */
+  .balloon{
+    position:absolute;
+    width:44px;height:58px;border-radius:50% 50% 48% 48%;
+    transform-origin:center bottom;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.18);
+    opacity:0.95;
+  }
+
+</style>
+</head>
+<body>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+<div class="wrap" role="main">
+  <div class="card" role="region" aria-label="Birthday countdown card">
+    <div class="left">
+      <h1>🎉 Happy Birthday, <span id="name">Sohana</span>!</h1>
+      <p class="sub">Counting down to the moment a very special girl enlightend the world — Sohana, every second brings us closer to celebrating you. Move your mouse to make the balloons dance, and click to shower her with confetti.</p>
+
+
+      <div class="countdown" aria-live="polite" id="countdown">
+        <div class="unit" aria-label="Days remaining">
+          <div class="num" id="days">--</div>
+          <div class="label">Days</div>
+        </div>
+        <div class="unit" aria-label="Hours remaining">
+          <div class="num" id="hours">--</div>
+          <div class="label">Hours</div>
+        </div>
+        <div class="unit" aria-label="Minutes remaining">
+          <div class="num" id="minutes">--</div>
+          <div class="label">Minutes</div>
+        </div>
+        <div class="unit" aria-label="Seconds remaining">
+          <div class="num" id="seconds">--</div>
+          <div class="label">Seconds</div>
+        </div>
+      </div>
+
+      <p class="hint small" style="color: transparent">Timezone: <strong>Asia/Kolkata (IST)</strong>. Target: <span id="targetDateText"></span></p>
+    </div>
+
+    <div class="right">
+      <button class="card-cta" id="partyBtn" aria-pressed="false">Start surprise animation 🎊</button>
+      <p class="note">Built with love ✨ of your "Mota"</p>
+    </div>
+  </div>
+</div>
+
+<div id="celebrateOverlay" aria-hidden="true"></div>
+
+<footer class="attribution">Made with ❤️</footer>
+
+<script>
+/*
+  Single-file birthday countdown for Sohana.
+  Target date is set to TOMORROW (based on the conversation).
+  The developer/system timezone context: Asia/Kolkata.
+  We'll use a fixed target timestamp: 2025-11-14 00:00 IST (i.e., +05:30).
+*/
+
+(function(){
+  // -- CONFIG: change these if needed --
+  const friendName = "Sohana";
+
+  // The birthday date (tomorrow): set to 2025-11-14T00:00:00+05:30
+  // (This matches "birthday tomorrow" given the conversation date of 2025-11-13 in Asia/Kolkata)
+  const targetISO = "2025-11-14T00:00:00+05:30";
+  const targetDate = new Date(targetISO);
+
+  // DOM nodes
+  const nameEl = document.getElementById('name');
+  const tDays = document.getElementById('days');
+  const tHours = document.getElementById('hours');
+  const tMinutes = document.getElementById('minutes');
+  const tSeconds = document.getElementById('seconds');
+  const targetDateText = document.getElementById('targetDateText');
+  const partyBtn = document.getElementById('partyBtn');
+  const celebrateOverlay = document.getElementById('celebrateOverlay');
+
+  nameEl.textContent = friendName;
+  targetDateText.textContent = targetDate.toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' }) + ' IST';
+
+  // Countdown update loop
+  function updateCountdown() {
+    const now = new Date();
+    let diff = targetDate.getTime() - now.getTime();
+
+    if (diff <= 0) {
+      // reached birthday
+      tDays.textContent = '0';
+      tHours.textContent = '00';
+      tMinutes.textContent = '00';
+      tSeconds.textContent = '00';
+      triggerCelebration();
+      return;
+    }
+
+    const secs = Math.floor(diff / 1000);
+    const days = Math.floor(secs / 86400);
+    const hours = Math.floor((secs % 86400) / 3600);
+    const minutes = Math.floor((secs % 3600) / 60);
+    const seconds = secs % 60;
+
+    tDays.textContent = String(days);
+    tHours.textContent = String(hours).padStart(2,'0');
+    tMinutes.textContent = String(minutes).padStart(2,'0');
+    tSeconds.textContent = String(seconds).padStart(2,'0');
+  }
+
+  // Start interval (update more often for snappy seconds)
+  updateCountdown();
+  const countdownInterval = setInterval(updateCountdown, 250);
+
+  // -------------------------
+  // Canvas interactive background
+  // -------------------------
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = innerWidth;
+  let H = canvas.height = innerHeight;
+
+  // resize handler
+  window.addEventListener('resize', () => {
+    W = canvas.width = innerWidth;
+    H = canvas.height = innerHeight;
+  });
+
+  // particle system: balloons + floaters
+  const particles = [];
+
+  function rand(min, max){ return Math.random() * (max - min) + min; }
+  function choose(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  // colors for balloons/confetti
+  const palette = ['#FF7AB6', '#FFD166', '#8BD3FF', '#A0FFB0', '#C89CFF', '#FFB88A'];
+
+  class Balloon {
+    constructor(x,y,r, color){
+      this.x = x; this.y = y;
+      this.vx = rand(-0.6, 0.6); this.vy = rand(-0.3, -1.2);
+      this.r = r;
+      this.color = color;
+      this.angle = rand(-0.2, 0.2);
+      this.type = 'balloon';
+      this.life = 99999;
+      this.tether = rand(30, 80);
+    }
+    step(){
+      this.vx *= 0.995;
+      this.vy -= 0.0008; // slight lift
+      this.x += this.vx;
+      this.y += this.vy;
+      this.angle += Math.sin((Date.now()+this.x)*0.001)*0.002;
+      // wrap horizontally
+      if (this.x < -80) this.x = W + 80;
+      if (this.x > W + 80) this.x = -80;
+      // if off top, recycle down
+      if (this.y < -120) { this.y = H + 60; this.vy = rand(-1.2,-0.6); }
+    }
+    draw(ctx){
+      ctx.save();
+      ctx.translate(this.x,this.y);
+      ctx.rotate(this.angle);
+      // balloon ellipse
+      const g = ctx.createLinearGradient(-this.r, -this.r, this.r, this.r);
+      g.addColorStop(0, this.color);
+      g.addColorStop(1, 'rgba(255,255,255,0.12)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, this.r*0.8, this.r, 0, 0, Math.PI*2);
+      ctx.fill();
+      // shine
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(-this.r*0.18, -this.r*0.18, this.r*0.18, this.r*0.28, 0, 0, Math.PI*2);
+      ctx.fill();
+      // tether
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, this.r*0.9);
+      ctx.quadraticCurveTo(this.tether*0.2, this.r*1.6, this.tether*0.6, this.r*2.6);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  class Particle {
+    constructor(x,y, vx, vy, color, size, life){
+      this.x = x; this.y = y;
+      this.vx = vx; this.vy = vy;
+      this.color = color; this.size = size; this.life = life;
+      this.ttl = life;
+      this.type = 'confetti';
+      this.rot = rand(0,Math.PI*2);
+      this.rotSpeed = rand(-0.2,0.2);
+    }
+    step(dt){
+      this.vy += 0.03 * dt; // gravity scaled
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.rot += this.rotSpeed * dt;
+      this.ttl -= dt;
+    }
+    draw(ctx){
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rot);
+      ctx.fillStyle = this.color;
+      ctx.fillRect(-this.size*0.5, -this.size*0.5, this.size, this.size*0.6);
+      ctx.restore();
+    }
+  }
+
+  // initialize some balloons
+  for (let i=0;i<16;i++){
+    particles.push(new Balloon(rand(0,W), rand(H*0.2,H*0.95), rand(20,46), choose(palette)));
+  }
+
+  // mouse interactions
+  let mouse = {x: W/2, y: H/2, down:false};
+  window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    // spawn small balloon/float near mouse occasionally
+    if (Math.random() < 0.08) {
+      particles.push(new Balloon(mouse.x + rand(-30,30), mouse.y + rand(10,60), rand(18,36), choose(palette)));
+    }
+  });
+  window.addEventListener('mousedown', (e) => {
+    mouse.down = true;
+    spawnConfetti(e.clientX, e.clientY, 56);
+  });
+  window.addEventListener('mouseup', ()=> mouse.down=false);
+  // touch support
+  window.addEventListener('touchmove', (e)=>{
+    const t = (e.touches && e.touches[0]);
+    if (t){ mouse.x = t.clientX; mouse.y = t.clientY; if (Math.random() < 0.08) particles.push(new Balloon(mouse.x+rand(-20,20), mouse.y+rand(10,50), rand(18,36), choose(palette))); }
+  }, {passive:true});
+  window.addEventListener('touchstart', (e)=>{
+    const t = (e.touches && e.touches[0]);
+    if (t) spawnConfetti(t.clientX, t.clientY, 48);
+  });
+
+  // confetti spawn helper
+  function spawnConfetti(x,y, count){
+    for (let i=0;i<count;i++){
+      const angle = rand(0, Math.PI*2);
+      const speed = rand(1,6);
+      const vx = Math.cos(angle) * speed;
+      const vy = Math.sin(angle) * speed - rand(2,6);
+      const size = rand(6,14);
+      const color = choose(palette);
+      const life = rand(60, 160);
+      particles.push(new Particle(x, y, vx, vy, color, size, life));
+    }
+  }
+
+  // celebration on zero
+  let celebrated = false;
+  function triggerCelebration(){
+    if (celebrated) return;
+    celebrated = true;
+    // burst confetti all around center
+    spawnConfetti(W/2, H/2, 240);
+    // show overlay message
+    showHappyMessage();
+    // also animate more balloons
+    for (let i=0;i<30;i++){
+      particles.push(new Balloon(rand(0,W), H + rand(20,200), rand(22,46), choose(palette)));
+    }
+  }
+
+  // party button triggers celebration manually
+  partyBtn.addEventListener('click', ()=>{
+    spawnConfetti(W/2, H/2 - 80, 200);
+    showHappyMessage(true);
+    partyBtn.setAttribute('aria-pressed','true');
+  });
+
+  // draw loop
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(1.8, (now - last) / 16.666); // normalized delta
+    last = now;
+    ctx.clearRect(0,0,W,H);
+
+    // mild background stars/particles
+    drawBackgroundOrbs(ctx, now);
+
+    // step + draw particles
+    for (let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      if (p.type === 'balloon'){
+        p.step();
+        p.draw(ctx);
+      } else {
+        p.step(dt);
+        p.draw(ctx);
+        if (p.ttl <= 0 || p.y > H + 120 || p.x < -120 || p.x > W + 120){
+          particles.splice(i,1);
+        }
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // background soft orbs for depth
+  function drawBackgroundOrbs(ctx, now){
+    // subtle moving gradient blobs
+    const t = now * 0.00012;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    const grad1 = ctx.createRadialGradient(W*0.12 + Math.sin(t*1.2)*60, H*0.15 + Math.cos(t*0.9)*60, 20, W*0.12, H*0.15, Math.max(W,H));
+    grad1.addColorStop(0, 'rgba(255,122,182,0.18)');
+    grad1.addColorStop(1, 'rgba(255,122,182,0.0)');
+    ctx.fillStyle = grad1;
+    ctx.fillRect(0,0,W,H);
+
+    const grad2 = ctx.createRadialGradient(W*0.82 + Math.cos(t*1.6)*80, H*0.82 + Math.sin(t*0.7)*60, 20, W*0.82, H*0.82, Math.max(W,H));
+    grad2.addColorStop(0, 'rgba(255,209,102,0.14)');
+    grad2.addColorStop(1, 'rgba(255,209,102,0.0)');
+    ctx.fillStyle = grad2;
+    ctx.fillRect(0,0,W,H);
+
+    // tiny floating specks
+    ctx.globalAlpha = 0.6;
+    for (let i=0;i<28;i++){
+      const ox = (i*71) % W + Math.sin(t*(i+1))*16;
+      const oy = ((i*31) % H) + Math.cos(t*(i+3))*10;
+      ctx.fillStyle = 'rgba(255,255,255,0.02)';
+      ctx.beginPath();
+      ctx.arc(ox, oy, (i%6===0)?1.8:0.9, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  requestAnimationFrame(loop);
+
+  // simple "Happy Birthday" overlay message
+  function showHappyMessage(temporary=false){
+    celebrateOverlay.innerHTML = '';
+    celebrateOverlay.style.pointerEvents = 'none';
+
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'absolute';
+    wrapper.style.left = '50%';
+    wrapper.style.top = '18%';
+    wrapper.style.transform = 'translateX(-50%)';
+    wrapper.style.textAlign = 'center';
+    wrapper.style.zIndex = 12;
+
+    const big = document.createElement('div');
+    big.textContent = `🎉 Happy Birthday, ${friendName}! 🎂`;
+    big.style.fontSize = 'min(5.6vw,48px)';
+    big.style.fontWeight = 800;
+    big.style.color = '#fff';
+    big.style.textShadow = '0 10px 30px rgba(0,0,0,0.6)';
+    big.style.padding = '6px 12px';
+
+    const small = document.createElement('div');
+    small.textContent = 'Wishing you an amazing day!';
+    small.style.marginTop = '10px';
+    small.style.fontSize = '16px';
+    small.style.color = 'rgba(255,255,255,0.95)';
+
+    wrapper.appendChild(big);
+    wrapper.appendChild(small);
+    celebrateOverlay.appendChild(wrapper);
+
+    // auto-remove message after some time if temporary
+    if (temporary) {
+      setTimeout(()=> { celebrateOverlay.innerHTML=''; }, 7500);
+    }
+  }
+
+  // ensure celebration if page loads after target time
+  if (new Date() >= targetDate) {
+    triggerCelebration();
+  }
+
+  // small accessibility improvement: announce when celebration triggered
+  const live = document.createElement('div');
+  live.setAttribute('aria-live','polite');
+  live.style.position='fixed'; live.style.width='1px'; live.style.height='1px'; live.style.overflow='hidden';
+  live.style.clip='rect(1px,1px,1px,1px)'; live.style.clipPath='inset(50%)';
+  document.body.appendChild(live);
+  function announce(msg){ live.textContent = msg; setTimeout(()=>{ live.textContent=''; }, 4000); }
+  // call announce when celebration happens
+  const originalTrigger = triggerCelebration;
+  triggerCelebration = function(){
+    announce('It is now Sohana\'s birthday. Happy Birthday Sohana!');
+    originalTrigger();
+  };
+
+  // End of IIFE
+})();
+</script>
+</body>
+</html>
